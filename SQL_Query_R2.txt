@@ -1,0 +1,26 @@
+WITH record as(
+SELECT date, resource_id, start_time, end_time, is_clock_in, is_clock_out, (strftime('%s', end_time) - strftime('%s', start_time)) / 3600.0 as working_time 
+  FROM test_de),
+  
+  Total_hours as(
+    select date,resource_id,SUM(working_time) as total_hours
+    from record
+    GROUP BY date,resource_id
+  ),
+  
+  Final_result as(
+    SELECT a.date,a.resource_id,
+    CASE WHEN b.is_clock_in=1 THEN
+    b.start_time ELSE NULL END as clock_in_time,
+    CASE WHEN b.is_clock_out=1 THEN
+    b.end_time ELSE NULL END as clock_out_time,
+    a.total_hours
+    FROM Total_hours a 
+    INNER JOIN test_de b
+    ON a.date=b.date and a.resource_id=b.resource_id
+
+  )
+  
+  SELECT date, resource_id,Min(clock_in_time),MAX(clock_out_time),total_hours FROM Final_result
+  Group by date,resource_id,total_hours;
+ 
